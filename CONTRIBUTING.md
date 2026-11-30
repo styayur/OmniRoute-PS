@@ -35,4 +35,4 @@ Invoke-ScriptAnalyzer -Path .\scripts -Recurse -Settings .\PSScriptAnalyzerSetti
 Invoke-ScriptAnalyzer -Path .\omniroute.ps1 -Settings .\PSScriptAnalyzerSettings.psd1
 ```
 
-Run `python docs/architecture/verify.py` for source anchors and documentation references. Architecture CI also renders Mermaid; CodeForge regression and both Windows/Ubuntu PowerShell jobs remain required review evidence. Tests use local mock upstreams; they do not certify paid provider or desktop-client compatibility. Submit reproducible bugs and scoped changes through GitHub issues and pull requests.
+Run `python docs/architecture/verify.py` for source anchors and documentation references. Architecture CI also renders Mermaid; both Windows/Ubuntu PowerShell jobs remain required review evidence. Tests use local mock upstreams; they do not certify paid provider or desktop-client compatibility. Submit reproducible bugs and scoped changes through GitHub issues and pull requests.

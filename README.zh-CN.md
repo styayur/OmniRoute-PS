@@ -54,7 +54,7 @@ pwsh ./omniroute.ps1 help
 
 [安装、恢复与移除](docs/installation.md) · [配置](docs/configuration.md) · [JSON Schema](schemas/omniroute.schema.json) · [架构和测量依据](docs/architecture/README.md) · [变更记录](CHANGELOG.md)
 
-[贡献及测试](CONTRIBUTING.md)包含 Pester、PSScriptAnalyzer 和架构验证命令。现有 CI 保留 Windows、Ubuntu、架构及 CodeForge 检查。通过 [Issues](https://github.com/styayur/OmniRoute-PS/issues) 提交可复现问题；漏洞按 [SECURITY.md](SECURITY.md) 处理。
+[贡献及测试](CONTRIBUTING.md)包含 Pester、PSScriptAnalyzer 和架构验证命令。现有 CI 保留 Windows、Ubuntu 及架构检查。通过 [Issues](https://github.com/styayur/OmniRoute-PS/issues) 提交可复现问题；漏洞按 [SECURITY.md](SECURITY.md) 处理。
 
 ## 许可证
 
