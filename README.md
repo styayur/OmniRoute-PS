@@ -1,15 +1,15 @@
 # OmniRoute-PS
 
-A lightweight, local-first AI request router for PowerShell 7: one local endpoint, model routing and failover across configured providers.
-
-**Project stage:** Beta. PowerShell-native, CLI-first, with read-only inspection commands and documented recovery limits.
+**Beta** · Route OpenAI-compatible and Anthropic requests through a local PowerShell 7 endpoint. Choose providers by alias, wildcard or name and fall back on eligible upstream errors.
 
 [![CI](https://github.com/styayur/OmniRoute-PS/actions/workflows/ci.yml/badge.svg)](https://github.com/styayur/OmniRoute-PS/actions/workflows/ci.yml)
 [简体中文](README.zh-CN.md) · [Releases](https://github.com/styayur/OmniRoute-PS/releases) · [Configuration](docs/configuration.md) · [Protocol scope](docs/protocols.md)
 
-For developers whose scripts or clients accept a custom OpenAI-compatible or Anthropic endpoint. Route by model alias, wildcard or explicit provider; select capable providers and fall back on eligible upstream failures. No database, provider SDK or third-party PowerShell runtime module is required.
+No database, provider SDK or third-party PowerShell module is required.
 
 ## Quick start
+
+Prefer a checkout/archive: the published v0.2.0 optional installer has launcher/recovery defects, repaired in current source; see [installation details](docs/installation.md#optional-installer-current-limitations).
 
 Install PowerShell **7.4+**, then clone and inspect the scripts:
 
@@ -61,7 +61,6 @@ pwsh ./omniroute.ps1 help
 - OpenAI Chat, limited Responses and Anthropic Messages paths are tested with local mocks. This does not certify every desktop client or live provider.
 - Streaming cannot fail over after response headers are sent. Health, metrics and circuit state are process-local and reset on restart.
 - Listen address/port changes require restart. No client authentication or multi-user isolation is provided.
-- Prefer a checkout/archive: the published v0.2.0 optional installer has launcher/recovery defects, repaired in current source; see [installation details](docs/installation.md#optional-installer-current-limitations).
 
 ## Documentation
 

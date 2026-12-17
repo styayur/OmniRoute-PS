@@ -1,12 +1,14 @@
 # OmniRoute-PS
 
-本地优先的 PowerShell 7 AI 请求路由工具：用一个本地端点，将请求按模型分发给配置的提供商，并在符合条件的失败后切换提供商。
+**Beta** · 通过本地 PowerShell 7 端点转发 OpenAI 兼容请求和 Anthropic 请求。可按别名、通配符或名称选择提供商，在符合条件的错误发生时切换。
 
 [English](README.md) · [发布记录](https://github.com/styayur/OmniRoute-PS/releases) · [配置说明](docs/configuration.md) · [协议范围](docs/protocols.md)
 
-**Beta。** 适合支持自定义 OpenAI 兼容端点或 Anthropic 端点的脚本和客户端。支持模型别名、通配符及指定提供商；不需要数据库、提供商 SDK 或第三方 PowerShell 运行时模块。
+无需数据库、提供商 SDK 或第三方 PowerShell 模块。
 
 ## 快速开始
+
+优先使用源码检出或归档。已发布 v0.2.0 的可选安装器有启动器及恢复缺陷，当前源码已修复；见[安装限制](docs/installation.md#optional-installer-current-limitations)。
 
 安装 **PowerShell 7.4+**，克隆并检查脚本：
 
@@ -16,7 +18,7 @@ cd OmniRoute-PS
 pwsh ./omniroute.ps1 check -ConfigPath ./omniroute.example.json
 ```
 
-英文版记录了 16-10-2026 的实际离线配置检查输出。检查通过不等于已验证密钥或实际推理；示例模型 ID 需要按提供商核对。首次复制配置后，编辑提供商和路由，并仅设置所需密钥：
+示例配置的离线检查应显示 `valid : True`。检查通过不等于已验证密钥或实际推理；示例模型 ID 需要按提供商核对。首次复制配置后，编辑提供商和路由，并仅设置所需密钥：
 
 ```powershell
 Copy-Item ./omniroute.example.json ./omniroute.json
@@ -48,7 +50,6 @@ pwsh ./omniroute.ps1 help
 - OpenAI Chat、有限的 Responses 和 Anthropic Messages 使用本地模拟上游测试；不能据此保证所有桌面客户端或真实提供商兼容。
 - 流式响应发送头部后不能故障转移。健康状态、指标和熔断状态保存在当前进程，重启后重置。
 - 修改监听地址或端口需要重启；没有客户端认证或多用户隔离。
-- 优先使用源码检出或归档。已发布 v0.2.0 的可选安装器有启动器及恢复缺陷，当前源码已修复；见[安装限制](docs/installation.md#optional-installer-current-limitations)。
 
 ## 文档与贡献
 
