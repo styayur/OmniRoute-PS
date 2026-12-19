@@ -1,0 +1,66 @@
+name: Verify central observation ticket
+on:
+  workflow_call:
+    inputs:
+      ticket:
+        type: string
+        required: true
+    outputs:
+      receipt:
+        value: ${{ jobs.verify.outputs.receipt }}
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      receipt: ${{ steps.probe.outputs.receipt }}
+    steps:
+      - id: probe
+        name: Verify signed target and read public CI evidence
+        env:
+          TICKET: ${{ inputs.ticket }}
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          const crypto = require('node:crypto'), fs = require('node:fs');
+          const fail = () => { throw Error('Observation refused'); };
+          const check = x => { if (!x) fail(); };
+          const expected = {repo: 'OmniRoute-PS', id: 1401962528, workflow: 373214543};
+          const key = crypto.createPublicKey({type:'spki', format:'der',
+            key:Buffer.from('MCowBQYDK2VwAyEA4/tKab6ap76gIyJ3gKBbIBAssrc2kLx8CU/Xb5fFwIo=', 'base64')});
+          const digest = x => crypto.createHash('sha256').update(x).digest('hex');
+          const now = () => Math.floor(Date.now()/1000);
+          async function get(path) {
+            const result = await fetch('https://api.github.com/repos/styayur/'+expected.repo+path,
+              {headers:{Authorization:'Bearer '+process.env.READ_TOKEN}, redirect:'error', signal:AbortSignal.timeout(20000)});
+            check(result.ok);
+            return result.json();
+          }
+          async function main() {
+            const parts = process.env.TICKET.split('.');
+            check(parts.length===2 && process.env.GITHUB_RUN_ATTEMPT==='1');
+            const raw=Buffer.from(parts[0],'base64url');
+            check(crypto.verify(null,raw,key,Buffer.from(parts[1],'base64url')));
+            const t=JSON.parse(raw);
+            check(t.repo===expected.id && t.workflow===expected.workflow && t.action==='verify-ci'
+              && t.risk==='read' && t.v===1 && t.run===Number(process.env.GITHUB_RUN_ID)
+              && Number.isSafeInteger(t.event) && t.event>0 && /^[0-9a-f]{40}$/.test(t.head)
+              && t.iat<=now() && t.exp>now() && t.exp-t.iat===600
+              && t.op===digest([1,t.repo,t.workflow,t.event,t.head,t.action].join('/')));
+            const repo = await get('');
+            check(repo.id===t.repo && repo.private===false && repo.fork===false && !repo.archived && repo.default_branch==='main');
+            const event=await get('/actions/runs/'+t.event);
+            check(event.workflow_id===expected.workflow && event.head_sha===t.head && event.head_branch==='main'
+              && event.path==='.github/workflows/ci.yml' && event.event==='push' && event.status==='completed'
+              && event.repository.id===t.repo && event.head_repository.id===t.repo && event.run_attempt===t.attempt);
+            const jobs=await get('/actions/runs/'+t.event+'/attempts/'+t.attempt+'/jobs?per_page=100');
+            check(jobs.total_count>0 && jobs.total_count===jobs.jobs.length);
+            const ref=await get('/git/ref/heads/main');
+            check(ref.object.sha===t.head && t.exp>now());
+            const receipt=digest([t.op,event.conclusion,...jobs.jobs.map(j=>j.id+'='+j.conclusion).sort()].join('/'));
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'receipt='+receipt+'\n');
+            console.log('Verified signed observation against live repository, event, attempt and HEAD');
+          }
+          main().catch(()=>{console.error('Observation refused or remote evidence unavailable'); process.exitCode=1;});
+          NODE
