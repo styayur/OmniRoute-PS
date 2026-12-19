@@ -1,16 +1,18 @@
 name: Verify central observation ticket
+run-name: CI observation ${{ inputs.operation }}
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
+      operation:
+        type: string
+        required: true
       ticket:
         type: string
         required: true
-    outputs:
-      receipt:
-        value: ${{ jobs.verify.outputs.receipt }}
 permissions: {}
 jobs:
   verify:
+    if: github.event_name == 'workflow_dispatch' && github.actor_id == '371025962' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     outputs:
@@ -19,6 +21,7 @@ jobs:
       - id: probe
         name: Verify signed target and read public CI evidence
         env:
+          OPERATION: ${{ inputs.operation }}
           TICKET: ${{ inputs.ticket }}
           READ_TOKEN: ${{ github.token }}
         run: |
@@ -44,7 +47,8 @@ jobs:
             check(crypto.verify(null,raw,key,Buffer.from(parts[1],'base64url')));
             const t=JSON.parse(raw);
             check(t.repo===expected.id && t.workflow===expected.workflow && t.action==='verify-ci'
-              && t.risk==='read' && t.v===1 && t.run===Number(process.env.GITHUB_RUN_ID)
+              && t.risk==='read' && t.v===1 && t.aud==='direct' && t.op===process.env.OPERATION
+              && t.head===process.env.GITHUB_SHA && String(t.repo)===process.env.GITHUB_REPOSITORY_ID
               && Number.isSafeInteger(t.event) && t.event>0 && /^[0-9a-f]{40}$/.test(t.head)
               && t.iat<=now() && t.exp>now() && t.exp-t.iat===600
               && t.op===digest([1,t.repo,t.workflow,t.event,t.head,t.action].join('/')));
@@ -64,3 +68,14 @@ jobs:
           }
           main().catch(()=>{console.error('Observation refused or remote evidence unavailable'); process.exitCode=1;});
           NODE
+
+  receipt:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    name: Receipt ${{ needs.verify.outputs.receipt }}
+    steps:
+      - name: Confirm the independently verifiable job digest
+        env:
+          DIGEST: ${{ needs.verify.outputs.receipt }}
+        run: '[[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]'
