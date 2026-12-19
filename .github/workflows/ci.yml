@@ -25,6 +25,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # originally v4, v4.4.0
+      - name: Verify native auto-merge admission and HEAD races
+        run: python tests/test_native_automerge.py -v
 
       - name: Install PowerShell modules
         shell: pwsh
