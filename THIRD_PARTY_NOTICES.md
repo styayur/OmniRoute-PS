@@ -21,8 +21,8 @@ OmniRoute-PS has no bundled npm, Python, database, browser, Electron, or
 third-party PowerShell runtime dependency.
 
 It uses .NET types supplied by the user's PowerShell 7.4+ installation,
-including `System.Net.Http`, `System.Net.HttpListener`, and
-`System.Text.Json`-compatible JSON conversion provided by PowerShell.
+including `System.Net.Http.HttpClient` and `System.Net.HttpListener`. The scripts
+use PowerShell’s `ConvertFrom-Json` and `ConvertTo-Json` cmdlets.
 
 - .NET: https://github.com/dotnet/runtime
 - License: MIT

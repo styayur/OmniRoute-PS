@@ -4,7 +4,7 @@ Source review: `c3cdbf78d17515edd1b875be56d5affc9462417e` (2026-10-09).
 
 The marked Mermaid block below is the only maintained diagram source. GitHub renders it natively in the reader's theme. No duplicate SVG or independent `.mmd` is committed; extracted Mermaid and SVG files are disposable verification artifacts.
 
-Model resolution and health scoring are functions within Router.ps1, not separate services. Server.ps1 converts inbound protocol messages to canonical IR; Router.ps1 selects usable candidates and combines Protocol.ps1 conversion with Adapters.ps1 endpoint/header resolution. Transport owns HTTP requests and streaming sessions. The return path is converted back to the client's protocol.
+Model resolution and health scoring are functions within Router.ps1, not separate services. Server.ps1 converts inbound protocol messages to a common intermediate representation (IR). Router.ps1 selects usable candidates and combines Protocol.ps1 conversion with Adapters.ps1 endpoint/header resolution. Transport owns HTTP requests and streaming sessions. The return path is converted back to the client's protocol.
 
 Health/circuit state is shared in-process and resets on restart; there is no database or distributed coordinator. Bounded queue overload returns 503. Invalid config reload retains the previous config. Fallback can select another provider before a stream begins, but a mid-stream failure cannot restart transparently. Provider credentials are resolved from environment variables; the default listener is local and CORS is disabled unless configured.
 
@@ -125,8 +125,8 @@ using the self-contained local mock provider in
 | Per-request full dot-source | yes | no |
 
 These are single-machine observations, not performance guarantees. Startup and
-routing-only numbers vary with system load; sequential HTTP throughput is the clear
-v0.2 architectural improvement.
+routing-only numbers vary with system load. In this run, v0.2.0 reduced sequential
+HTTP latency while routing alone took longer and the idle working set grew.
 
 Run the benchmark yourself:
 
