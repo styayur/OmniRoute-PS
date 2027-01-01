@@ -3,7 +3,8 @@
 Keep changes small, PowerShell-native and CLI-first. Preserve read-only inspection commands and document the scope of any mutation and recovery. Runtime dependencies should remain minimal.
 
 ## Testing
-Run the full suite:
+
+Use PowerShell 7 with Pester 5.7.1 or later and PSScriptAnalyzer 1.22.0 or later to match CI. Run the full suite from the repository root.
 
 ```powershell
 Import-Module Pester
