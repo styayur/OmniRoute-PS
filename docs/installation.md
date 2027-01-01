@@ -21,7 +21,7 @@ To remove a checkout, stop the router, preserve your configuration, then remove 
 
 ## Optional installer: current limitations
 
-`scripts/install.ps1` copies into `$HOME/.omniroute`; `-AddToPath` changes the user PATH only when requested. It does not install a service. The script has no Dry Run/WhatIf mode.
+From a reviewed current checkout, run `pwsh ./scripts/install.ps1` to install into a new `$HOME/.omniroute` directory. The installer copies everything except `.git`, including any local configuration. Check the source directory first. On Windows, `-AddToPath` adds the launcher directory to the user PATH. On other platforms, run the installed script directly with `pwsh "$HOME/.omniroute/omniroute.ps1" help`. The installer does not install a service. The script has no Dry Run/WhatIf mode.
 
 Source audit on 2026-10-16 found two defects: the non-Windows launcher resolves the entry script one directory too high, and the failure-recovery condition passes `-and` to `Test-Path` instead of evaluating a Boolean expression. Both are repaired in current source, with regression tests for generated-launcher argument/exit-code forwarding and restoration after a staged-move failure. The published v0.2.0 archive predates this repair; use a reviewed current checkout for the installer.
 

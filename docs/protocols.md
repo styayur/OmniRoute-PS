@@ -8,7 +8,7 @@
 | `/v1/responses` | Core input/instructions, function tools, streaming; limited fields | Protocol and local HTTP mock tests |
 | `/v1/messages` | Core Anthropic messages, tools and SSE | Protocol and local HTTP mock tests |
 
-These tests validate protocol paths, not end-to-end compatibility with every version of Codex, Claude Code, Cline, Continue or OpenCode. Configure clients only if their current version accepts the corresponding base URL and supported fields. Model IDs in the example are illustrative, not a live provider catalog.
+These tests validate protocol paths, not end-to-end compatibility with every version of Codex, Claude Code, Cline, Continue or OpenCode. Configure clients only if their current version accepts the corresponding base URL and supported fields. The OpenAI examples use `gpt-5-mini` and the Messages example uses `claude-sonnet-4-5` from [the sample configuration](../omniroute.example.json). Replace them with IDs your configured providers support. For the OpenAI quick start, keep only `openai` in the `gpt-*` route. The Messages example assumes you have also configured Anthropic and its key. The `anthropic:` prefix pins that request to the configured `anthropic` provider.
 
 The OpenAI-compatible base URL is `http://127.0.0.1:20128/v1`; the Anthropic base URL is `http://127.0.0.1:20128`. If a client requires a key, use a local placeholder, never an upstream secret. The router does not authenticate clients.
 
@@ -19,7 +19,7 @@ Advanced Responses features, hosted tools and provider-specific schemas are not 
 
 ```powershell
 $body = @{
-  model = 'reasoning'
+  model = 'gpt-5-mini'
   messages = @(
     @{ role = 'user'; content = 'Explain the difference between Open and HalfOpen.' }
   )
@@ -32,39 +32,40 @@ Invoke-RestMethod `
   -Body $body
 ```
 
-Streaming:
+On Windows with `curl.exe`, request a stream as follows.
 
 ```powershell
 curl.exe -N http://127.0.0.1:20128/v1/chat/completions `
   -H "Content-Type: application/json" `
-  -d '{"model":"reasoning","stream":true,"messages":[{"role":"user","content":"Count to three."}]}'
+  -d '{"model":"gpt-5-mini","stream":true,"messages":[{"role":"user","content":"Count to three."}]}'
 ```
 
 ### Responses API compatibility
 
 The `/v1/responses` implementation is intentionally limited. It accepts `model`,
 `input`, `instructions`, `stream`, `temperature`, `top_p`, `max_output_tokens`, `stop`,
-`metadata`, `user`, `seed`, `tools`, and `tool_choice`. Unsupported advanced fields return a clear `unsupported_parameter`
-error instead of being silently ignored.
+`metadata`, `user`, `seed`, `tools`, and `tool_choice`. An unknown top-level field returns HTTP 400 with code `unsupported_feature`.
+Passing input validation does not guarantee forwarding. The canonical request
+omits `user` and `seed`, and the adapters do not forward `metadata`.
 
 ```powershell
 Invoke-RestMethod `
   -Uri 'http://127.0.0.1:20128/v1/responses' `
   -Method Post `
   -ContentType 'application/json' `
-  -Body '{"model":"reasoning","input":"Say hello in one sentence."}'
+  -Body '{"model":"gpt-5-mini","input":"Say hello in one sentence."}'
 ```
 
 ### Anthropic Messages / Claude Code
 
-OmniRoute-PS now exposes a native inbound Anthropic Messages endpoint:
+Send a request to the Anthropic Messages endpoint.
 
 ```powershell
 Invoke-RestMethod `
   -Uri 'http://127.0.0.1:20128/v1/messages' `
   -Method Post `
   -ContentType 'application/json' `
-  -Body '{"model":"claude-test","max_tokens":256,"messages":[{"role":"user","content":[{"type":"text","text":"Hello"}]}]}'
+  -Body '{"model":"anthropic:claude-sonnet-4-5","max_tokens":256,"messages":[{"role":"user","content":[{"type":"text","text":"Hello"}]}]}'
 ```
 
 Streaming uses Anthropic event names:
@@ -78,10 +79,10 @@ event: message_stop
 
 For Claude Code, point its Anthropic base URL at `http://127.0.0.1:20128` if the
 client version allows a custom Messages API base URL. OmniRoute-PS translates the
-Messages request into the Canonical IR and then to the selected upstream provider.
+Messages request into the internal request format and then to the selected upstream provider.
 
 ## SSE implementation
-When `stream: true` is requested:
+When a client requests server-sent events (SSE) with `stream: true`, the router follows these steps.
 
 1. OmniRoute-PS opens the upstream response with `HttpCompletionOption.ResponseHeadersRead`.
 2. It reads incrementally with `StreamReader`.
@@ -91,5 +92,5 @@ When `stream: true` is requested:
 6. It flushes every event immediately.
 7. It cancels/disposes upstream work if the client stops reading.
 
-Streaming fallback is not possible after upstream response headers have been sent; an
-error event is emitted instead.
+Once the router starts streaming to the client, it cannot switch providers.
+A later error may end the stream before the client receives a complete response.

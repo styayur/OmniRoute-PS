@@ -9,7 +9,7 @@ No database, provider SDK or third-party PowerShell module is required.
 
 ## Quick start
 
-Prefer a checkout/archive: the published v0.2.0 optional installer has launcher/recovery defects, repaired in current source; see [installation details](docs/installation.md#optional-installer-current-limitations).
+Run the scripts directly from a checkout or release archive. The optional installer in v0.2.0 has launcher and recovery defects. The [fixes](docs/installation.md#optional-installer-current-limitations) are in the current source.
 
 Install PowerShell **7.4+**, then clone and inspect the scripts:
 
@@ -29,21 +29,25 @@ routes    : 6
 aliases   : 3
 ```
 
-This is an offline configuration check, not an authenticated inference test. Example model IDs must be checked against your provider. Copy the example once, edit providers/routes, and supply only the keys needed by your configuration:
+This is an offline configuration check, not an authenticated inference test. Example model IDs must be checked against your provider. For a first run with OpenAI, copy the example once and edit it before starting the router. Disable unused providers and route `gpt-*` only to `openai`. For other providers, adapt the route, key variable and model ID together.
 
 ```powershell
 Copy-Item ./omniroute.example.json ./omniroute.json
-# Edit omniroute.json; use apiKeyEnv references, never literal API keys.
-$env:OPENAI_API_KEY = '<your-key>'
+```
+
+Edit `omniroute.json` before continuing. Use `apiKeyEnv` references and keep keys out of the file.
+
+```powershell
+$env:OPENAI_API_KEY = Read-Host 'OpenAI API key' -MaskInput
 pwsh ./omniroute.ps1 check -ConfigPath ./omniroute.json
 pwsh ./omniroute.ps1 serve -ConfigPath ./omniroute.json
 ```
 
-**Keep the default loopback binding. There is no client authentication.** Starting the router opens a local HTTP listener; client requests may consume upstream quota. Stop with Ctrl+C. Back up configuration before edits; hot reload is not a disk backup.
+**Keep the default loopback binding. There is no client authentication.** Check that `OMNIROUTE_HOST` does not override the loopback address. Starting the router opens a local HTTP listener and client requests may consume upstream quota. Stop with Ctrl+C. Back up configuration before edits; hot reload is not a disk backup.
 
 ## Everyday use
 
-From another terminal in the repository directory:
+From another terminal in the repository directory, run the following commands. A key set in the first terminal is local to that session and its child processes. The second terminal may report a missing key during offline checks.
 
 ```powershell
 pwsh ./omniroute.ps1 status -ConfigPath ./omniroute.json -Json

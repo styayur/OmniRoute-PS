@@ -3,13 +3,16 @@
 [Back to README](../README.md). Run commands from the repository root.
 
 ## Configuration
-The default lookup order is:
+An explicit `-ConfigPath` takes precedence. The CLI resolves relative paths
+against the directory containing `omniroute.ps1`. Without an explicit path it
+checks the following in order.
 
 1. `$env:OMNIROUTE_CONFIG`
 2. `./omniroute.json`
 3. `./omniroute.example.json`
 
-`OMNIROUTE_HOST` and `OMNIROUTE_PORT` override `listen` and `port`.
+`OMNIROUTE_HOST` and `OMNIROUTE_PORT` override `listen` and `port`. The CLI applies
+`-BindHost` and `-Port` after validating the configuration.
 
 The JSON Schema is [schemas/omniroute.schema.json](../schemas/omniroute.schema.json).
 Editors can use it for completion and validation.
@@ -19,7 +22,7 @@ pwsh ./omniroute.ps1 config schema
 pwsh ./omniroute.ps1 config validate
 ```
 
-Minimal example:
+### Example with three providers
 
 ```json
 {
@@ -91,15 +94,15 @@ Important fields:
 
 | Field | Purpose |
 | --- | --- |
-| `listen` | Listen address. Default `127.0.0.1`. Avoid `0.0.0.0` unless you intentionally expose the router. |
+| `listen` | Listen address. Keep the default `127.0.0.1`. The router does not authenticate clients. |
 | `port` | Local HTTP port. |
 | `requestTimeoutSeconds` | Default upstream timeout. Providers may override with `timeoutSeconds`. |
 | `maxRequestBodyBytes` | Maximum accepted client request size. |
 | `healthCacheSeconds` | How long a passive health result is trusted before retrying a provider. |
-| `retry.maxAttempts` | Per-provider transport retry count for retryable failures. |
+| `retry.maxAttempts` | Total attempts per provider, including the first request. Set to 1 to disable transport retries. |
 | `circuitBreaker.failureThreshold` | Consecutive failures before the circuit opens. |
 | `circuitBreaker.openSeconds` | Time before an open circuit becomes half-open. |
-| `fallbackOnStatus` | Upstream HTTP status codes that trigger fallback. |
+| `fallbackOnStatus` | Additional upstream HTTP statuses eligible for fallback. Built-in failure classes still apply. |
 
 Provider fields:
 
@@ -142,6 +145,15 @@ model
   -> success / fallback
 ```
 
+Use `provider:model` to restrict routing to a single provider. For example,
+`ollama:qwen3:8b` selects `ollama` and sends `qwen3:8b`. The `local` alias
+above resolves to `qwen3:8b` without pinning a provider.
+
+The `models` lists advertise IDs. They do not restrict candidate selection.
+The router ranks eligible providers by score, using route order to break ties.
+Every candidate receives the same resolved model ID. Keep only providers
+that accept that ID and are authorized to receive the request.
+
 Capability filtering happens before scoring. A request that needs tools, vision,
 streaming, Responses, or Messages will not be sent to a provider that declares the
 corresponding capability as `false`.
@@ -161,9 +173,11 @@ HTTP `429` records a temporary routing penalty but does not mark the provider do
 HTTP `400` is ignored for circuit purposes. HTTP `401`/`403` is recorded as an auth
 problem. `model_not_found` marks only that model/provider pair temporarily incompatible.
 
-Fallback is attempted for timeouts, connection failures, malformed responses,
-HTTP `429`, HTTP `500`, and the configured `5xx` list. It is not attempted for
-ordinary invalid requests or unsupported protocol features.
+A timeout, connection or DNS failure, malformed response, rate limit (429),
+upstream error (500) or unavailable upstream (502, 503, 504) can trigger fallback
+before streaming begins. Removing a status from `fallbackOnStatus` does not
+disable those built-in classes. By default, invalid requests and unsupported
+features do not trigger fallback.
 
 ## Health, readiness, metrics, and reload
 Health endpoints:
@@ -186,10 +200,12 @@ previous config and do not interrupt existing streams. Changes to `listen`/`port
 require a restart; all future requests use the new config object.
 
 ## CORS
-CORS is disabled by default. When enabled, only explicit origins are allowed:
+CORS is disabled by default. When enabled, only explicit origins are allowed.
+
+Replace the top-level `http` value with this object to allow one origin.
 
 ```json
-"http": {
+{
   "cors": {
     "enabled": true,
     "allowedOrigins": ["http://localhost:3000"]
